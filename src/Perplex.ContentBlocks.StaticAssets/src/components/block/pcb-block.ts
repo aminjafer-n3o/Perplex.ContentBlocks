@@ -150,6 +150,10 @@ export default class PerplexContentBlocksBlockElement extends UmbLitElement {
     updated(changedProps: PropertyValues) {
         super.updated(changedProps);
 
+        if (changedProps.has('block') && this.#propertyDatasetContext) {
+            this.#propertyDatasetContext.setBlock(this.block);
+        }
+
         if (changedProps.has('collapsed')) {
             if (changedProps.get('collapsed') === true) {
                 this.dispatchEvent(new PcbFocusBlockInPreviewEvent(this.block.id));

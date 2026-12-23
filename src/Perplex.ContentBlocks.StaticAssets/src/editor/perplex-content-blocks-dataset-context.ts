@@ -21,6 +21,7 @@ export class PerplexContentBlocksPropertyDatasetContext extends UmbControllerBas
     #variantId: UmbClassState<UmbVariantId>;
     #onChange: (block: PerplexContentBlocksBlock) => void;
     #editorAliasOf: (propertyAlias: string) => string | undefined;
+    #sentValues = new WeakSet<Array<UmbBlockDataValueModel>>();
 
     constructor(
         host: UmbControllerHost,
@@ -61,6 +62,14 @@ export class PerplexContentBlocksPropertyDatasetContext extends UmbControllerBas
     /** Synchronous snapshot of the current block values (including unsaved edits). */
     getValues(): Array<UmbBlockDataValueModel> {
         return this.#properties.getValue() ?? [];
+    }
+
+    // Stale values would re-send an upload's consumed temporary file id on the next edit, and the server clears it.
+    // Values this dataset produced are skipped: their echo can arrive after a newer edit and would revert it.
+    setBlock(block: PerplexContentBlocksBlock) {
+        if (this.#sentValues.has(block.content.values)) return;
+        this.#block = block;
+        this.#properties.setValue(block.content.values);
     }
 
     getReadOnly(): boolean {
@@ -108,6 +117,7 @@ export class PerplexContentBlocksPropertyDatasetContext extends UmbControllerBas
         });
 
         this.#properties.setValue(values);
+        this.#sentValues.add(values);
 
         this.#block = create(this.#block, block => {
             block.content.values = values;
